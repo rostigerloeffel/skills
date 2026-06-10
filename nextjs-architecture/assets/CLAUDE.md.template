@@ -1,0 +1,30 @@
+# Architektur (nextjs-architecture)
+
+Feature-getriebene Vertical-Slice-Architektur. Regeln werden durch Tooling hart
+durchgesetzt (`pnpm check`) — Verstöße sind Build-Fehler, keine Stilfragen.
+
+## Regeln
+
+- Business-Logik lebt in `src/features/<name>/`, NIE in `src/app/`.
+  Pages sind ≤ ~20 Zeilen: Params parsen, Feature-Komponente rendern.
+- Neues Feature: `bash scripts/new-feature.sh . <name>` (klont `features/_template`).
+- Imports aus fremden Features NUR über deren `index.ts` (`@/features/<name>`).
+- `shared/` hat null Domänenwissen und importiert nie aus `features/` oder `app/`.
+- Validierung: Zod-Schema in `features/<name>/schema.ts` ist die Single Source
+  of Truth. Types via `z.infer` ableiten, nie duplizieren.
+- Mutationen: Server Actions in `server/actions.ts` — Input als `unknown`
+  annehmen, mit Schema parsen, danach `revalidatePath`/`revalidateTag`.
+- Reads: `server/queries.ts` mit `import 'server-only'` am Dateianfang.
+- Dateinamen: kebab-case, feste Suffixe (`actions.ts`, `queries.ts`,
+  `schema.ts`, `types.ts`, `*.test.ts`). Dateien < ~200 Zeilen.
+- Tests colocated im Feature.
+
+## Nach JEDER Änderung
+
+```bash
+pnpm check   # tsc + eslint + depcruise + knip + vitest — muss grün sein
+```
+
+Verstöße werden durch Code-Änderungen behoben, NIEMALS durch Aufweichen der
+Configs (`.dependency-cruiser.cjs`, `eslint.config.mjs`, `knip.json`).
+Ausnahmen erfordern explizite menschliche Freigabe.

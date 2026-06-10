@@ -1,0 +1,14 @@
+{
+  "_comment": "Merge these compilerOptions into the project's tsconfig.json. setup.sh does this automatically if `jq` is available.",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  }
+}

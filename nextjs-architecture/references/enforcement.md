@@ -1,0 +1,86 @@
+# Enforcement Reference
+
+Every architecture rule is enforced by a tool. This file maps rule → error →
+correct fix. NEVER fix a violation by deleting or weakening a rule.
+
+## The check pipeline (`pnpm check`)
+
+```
+tsc --noEmit          → type errors
+eslint .              → boundaries + code style
+depcruise src         → dependency graph rules
+knip                  → dead exports, unused files & deps
+vitest run            → tests
+```
+
+Run after every change set. All five must be green.
+
+## dependency-cruiser rules (`.dependency-cruiser.cjs`)
+
+| Rule name | Meaning | Fix |
+|---|---|---|
+| `no-circular` | Circular dependency anywhere | Break the cycle: extract shared part to `shared/` or a new feature; invert via props/callbacks |
+| `app-only-routing` | `app/` imports something other than `features`/`shared`/`app` siblings | Move the logic into the owning feature, import from its `index.ts` |
+| `features-no-app` | A feature imports from `app/` | Pass route data via props; put route constants in `shared/config/routes.ts` |
+| `feature-cross-talk-via-index` | Feature A imports Feature B's internals | Import from `@/features/b` (its `index.ts`). If the export is missing, decide deliberately whether to widen B's public API |
+| `shared-stays-shared` | `shared/` imports from `features/` or `app/` | The code in `shared` is actually feature code — move it into the feature |
+| `no-template-import` | Something imports `features/_template` | Scaffold a real feature with `scripts/new-feature.sh`; never import the template |
+| `no-orphans` | File reachable from nowhere | Delete it, or wire it up. Dead code confuses agents |
+| `no-server-in-client` | Client component imports `server/queries.ts`/`actions.ts` directly across features | Use the feature's `index.ts`; for queries ensure `import 'server-only'` is intact |
+
+Debugging the graph: `npx depcruise src --config .dependency-cruiser.cjs --output-type err-long`
+Visualize: `npx depcruise src --config .dependency-cruiser.cjs --output-type dot | dot -T svg > deps.svg`
+
+## ESLint boundaries (`eslint.config.mjs`)
+
+`eslint-plugin-boundaries` mirrors the layer matrix in the editor (instant
+feedback while an agent edits, before depcruise runs):
+
+- `boundaries/element-types` — disallow-by-default matrix: app→{features,shared},
+  features→{shared, features-via-entry}, shared→shared.
+- `boundaries/entry-point` — foreign features only via `index.ts`.
+- `boundaries/no-unknown-files` — every file must belong to a registered
+  element type. A file ESLint can't classify is in the wrong place.
+
+Fixes are identical to the depcruise table above (same matrix, two enforcers:
+ESLint for in-editor speed, depcruise for graph-level rules like cycles).
+
+If you add a legitimate new element type (e.g. `src/jobs/`): register it in
+BOTH configs in the same commit, with explicit allowed targets.
+
+## knip (`knip.json`)
+
+Knip treats `app/**` (Next.js plugin) and each feature's `index.ts` + tests as
+entry points. Findings:
+
+| Finding | Fix |
+|---|---|
+| Unused file | Delete it (likely a leftover from refactoring) |
+| Unused export in `index.ts` | Remove from public API — exports are contracts |
+| Unused export inside a feature | Remove the `export` keyword or delete the code |
+| Unused dependency | `pnpm remove <pkg>` |
+| Unlisted dependency | `pnpm add <pkg>` — never rely on transitive deps |
+
+knip findings are not noise. Dead exports widen the surface an agent must
+consider; keep the surface exact.
+
+## TypeScript strictness (`tsconfig` additions)
+
+`strict: true`, `noUncheckedIndexedAccess: true`,
+`noFallthroughCasesInSwitch: true`, `noImplicitOverride: true`,
+`verbatimModuleSyntax: true` (forces `import type`, keeps server code out of
+client bundles).
+
+Never use `as any` / `@ts-expect-error` to silence a boundary symptom — the
+type error usually indicates a schema/type drift; fix the schema.
+
+## Legitimate config changes (exhaustive list)
+
+1. Registering a new top-level element type (rare; document in CLAUDE.md).
+2. Adding a new external-consumer route under `app/api/` to knip entries
+   (handled automatically by the Next.js knip plugin).
+3. Tool version bumps.
+
+Everything else — especially adding `pathNot` exceptions to depcruise rules or
+`ignore` entries to knip to "get the build green" — requires explicit human
+sign-off. State the trade-off and ask first.
