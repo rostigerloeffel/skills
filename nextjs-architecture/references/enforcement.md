@@ -6,7 +6,7 @@ edit `.analyze-baseline.json` by hand.
 
 ## The two gates
 
-### `pnpm check` — hard red/green gate
+### `npm run check` — hard red/green gate
 
 ```
 tsc --noEmit          → type errors
@@ -18,7 +18,7 @@ vitest run            → tests
 
 Run after every change set. All five must be green.
 
-### `pnpm analyze` — ratcheting metric suite
+### `npm run analyze` — ratcheting metric suite
 
 `scripts/analyze.mjs` runs 7 analyzers **in parallel** and classifies every
 metric against two thresholds:
@@ -110,8 +110,8 @@ feature's `index.ts`, tests and `scripts/` as entry points. Findings:
 | Unused file | Delete it (likely a leftover from refactoring) |
 | Unused export in `index.ts` | Remove from public API — exports are contracts |
 | Unused export inside a feature | Remove the `export` keyword or delete the code |
-| Unused dependency | `pnpm remove <pkg>` |
-| Unlisted dependency | `pnpm add <pkg>` — never rely on transitive deps |
+| Unused dependency | `npm uninstall <pkg>` |
+| Unlisted dependency | `npm install <pkg>` — never rely on transitive deps |
 
 knip findings are not noise. Dead exports widen the surface an agent must
 consider; keep the surface exact.

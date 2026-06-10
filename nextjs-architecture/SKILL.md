@@ -11,17 +11,32 @@ description: >
   "wo gehört das hin", "analyze", "baseline", or asks to set up linting /
   dependency rules / static analysis. Also use it before answering any question
   about where code should live in a Next.js codebase.
+when_to_use: >
+  Also trigger on failures and error messages of this architecture's toolchain:
+  "npm run check" or "npm run analyze" failing or red; dependency-cruiser
+  violations (no-circular, app-only-routing, feature-cross-talk-via-index,
+  shared-stays-shared, no-orphans, not-to-dev-dep); ESLint boundaries errors
+  ("Fremde Features nur über deren index.ts importieren", boundaries/element-types,
+  boundaries/entry-point, boundaries/no-unknown-files); knip findings (unused
+  exports, unused files, unlisted dependencies); jscpd duplication or
+  type-coverage regressions; anything about .analyze-baseline.json. Example
+  requests: "richte die Architektur ein", "leg ein neues Feature an", "wo soll
+  diese Datei hin", "warum ist check rot", "refactor the app/ pages into features".
+compatibility: >
+  Requires Bash (Git Bash on Windows) and Node >= 20. Target projects: Next.js
+  App Router (root-level layout, no src/), npm/pnpm/yarn/bun.
+metadata:
+  author: Robert Stelzmann
+  version: 2.0.0
 ---
 
 # Next.js Feature Architecture
 
-Encodes a vertical-slice architecture for Next.js (App Router) that is equally
-navigable for humans and AI agents, with **machine-enforced** boundaries and a
-**ratcheting quality baseline**.
-
-Core idea: **predictability beats cleverness**. Every file's purpose must be
-derivable from its path alone. Violations must fail `pnpm check`, not rely on
-discipline. Quality metrics may never regress (`pnpm analyze`).
+Vertical-slice architecture for Next.js (App Router), equally navigable for
+humans and AI agents, with **machine-enforced** boundaries and a **ratcheting
+quality baseline**. Core idea: predictability beats cleverness — every file's
+purpose must be derivable from its path alone; violations fail `npm run check`,
+metric regressions fail `npm run analyze`.
 
 ## The three layers (root-level, no src/)
 
@@ -30,7 +45,6 @@ app/          # Routing ONLY. Thin pages (≤ ~20 lines) that import from featur
 features/     # One domain = one slice. All business logic lives here.
 shared/       # ui/ (dumb design system), lib/ (db, auth, utils), config/
 proxy.ts      # Next.js 16 request interception (formerly middleware.ts)
-scripts/      # analyze.mjs + project tooling
 ```
 
 Allowed import directions (enforced by dependency-cruiser + ESLint):
@@ -44,33 +58,7 @@ Allowed import directions (enforced by dependency-cruiser + ESLint):
 Plus: no circular dependencies, no orphan modules, no deep imports into a
 foreign feature's internals, no devDependencies in production code.
 
-## When the user starts a new project or adopts this architecture
-
-1. Run `scripts/setup.sh <project-root>` from this skill. It:
-   - installs dev dependencies (dependency-cruiser, eslint-plugin-boundaries,
-     knip, vitest, jscpd, type-coverage, sonarjs/security/unicorn ESLint plugins),
-   - copies the configs from `assets/configs/` and `scripts/analyze.mjs` into the project,
-   - creates `features/_template/` from `assets/template-feature/`,
-   - merges the `check`/`analyze` scripts and the `typeCoverage` block into `package.json`,
-   - writes/merges `CLAUDE.md` with the architecture rules.
-   It refuses to run on `src/`-layout projects — this skill uses root-level directories.
-2. Read `references/architecture.md` for the full layout before moving existing code.
-3. Run `pnpm analyze` once and **commit `.analyze-baseline.json`** — it freezes
-   the status quo; from now on every metric may only improve.
-4. Migrate incrementally: one feature slice at a time, `pnpm check` + `pnpm analyze`
-   after each move.
-
-## When adding a new feature
-
-1. Run `scripts/new-feature.sh <project-root> <feature-name>` (kebab-case name).
-   It clones `features/_template/` and rewrites placeholders.
-2. Fill in `schema.ts` FIRST (Zod is the single source of truth), derive types
-   via `z.infer`, then write queries/actions/components against the schema.
-3. Write the feature `README.md` (10–20 lines: purpose, invariants, entry points).
-4. Export the public surface from `index.ts` — and nothing else.
-5. Run `pnpm check`. Do not consider the feature done while it is red.
-
-## When writing or moving any code
+## Where does code go?
 
 Decision table — apply top-down, first match wins:
 
@@ -84,52 +72,43 @@ Decision table — apply top-down, first match wins:
 | Reusable UI with **zero** domain knowledge      | `shared/ui/`                         |
 | Infrastructure (db client, auth, generic utils) | `shared/lib/`                        |
 
-Naming: kebab-case files (enforced by `unicorn/filename-case`), fixed suffixes
-(`actions.ts`, `queries.ts`, `schema.ts`, `types.ts`, `*.test.ts`). Tests are
-colocated in the feature. Details: `references/conventions.md`.
+Naming, schema-first pattern, action/query/page recipes: `references/conventions.md`.
 
-## The two gates
+## Workflows
 
-- **`pnpm check`** — hard red/green gate: tsc, eslint, depcruise, knip, vitest.
-  Run after every change set; must be green before reporting done.
-- **`pnpm analyze`** — ratcheting metric suite (7 analyzers in parallel: ESLint
-  incl. security findings, tsc, type-coverage, knip, depcruise, jscpd duplication,
-  npm/pnpm audit). Fails ONLY when a metric regresses past `.analyze-baseline.json`;
-  improvements tighten the baseline automatically. Run before every commit.
-  Never edit the baseline by hand, never loosen it — fix the code.
-
-## When `pnpm check` or `pnpm analyze` fails
-
-Read `references/enforcement.md`. It maps every rule (dependency-cruiser rule
-names, ESLint boundaries errors, quality budgets, knip findings, analyze
-metrics) to the correct fix. Never fix a violation by weakening the config or
-the baseline — fix the import, move the code, or refactor the function.
-The only legitimate config change is registering a new top-level element type,
-which should be rare.
+- **Adopt / new project:** `bash scripts/setup.sh <project-root>` — idempotent,
+  prints every step, refuses `src/` layouts. Then run `npm run analyze` once and
+  **commit `.analyze-baseline.json`**. Migrating an existing codebase: follow
+  the playbook in `references/architecture.md` (read it before moving code).
+- **New feature:** `bash scripts/new-feature.sh <project-root> <kebab-name>`.
+  Fill `schema.ts` FIRST (Zod = single source of truth, types via `z.infer`),
+  then queries/actions/components, then README.md; export the public surface
+  from `index.ts` — and nothing else.
+- **After ANY change:** `npm run check` (hard gate: tsc, eslint, depcruise, knip,
+  vitest) must be green before reporting done.
+- **Before EVERY commit:** `npm run analyze` (7-analyzer ratchet incl. duplication,
+  type coverage, audit). Fails only on regression vs `.analyze-baseline.json`;
+  improvements auto-tighten the baseline.
+- **On any failure:** `references/enforcement.md` maps every rule and metric to
+  its fix. Never fix a violation by weakening a config or the baseline.
 
 ## Hard rules (non-negotiable)
 
 - Never put business logic in `app/`. Pages compose, they don't compute.
-- Never import a foreign feature's internals — only its `index.ts`.
-  If two features import each other, the slice boundary is wrong: extract a
-  third feature or move shared parts to `shared/`.
+- Never import a foreign feature's internals — only its `index.ts`. If two
+  features import each other, the slice boundary is wrong: extract a third
+  feature or move shared parts to `shared/`.
 - Never export internals from `index.ts` "just to make a test pass".
 - Validate every Server Action input with the feature's Zod schema at the boundary.
 - Never weaken `.analyze-baseline.json`, the configs, or a quality budget to
   get green. Exceptions require explicit human sign-off.
-- After ANY change: `pnpm check` green; before committing: `pnpm analyze` green.
 
 ## Bundled resources
 
-- `references/architecture.md` — full directory spec + rationale (read when scaffolding/migrating)
-- `references/conventions.md` — naming, schema-first pattern, server action recipes
-- `references/enforcement.md` — every enforced rule + analyze metric, its error, and the fix
-- `assets/configs/` — drop-in `.dependency-cruiser.cjs`, `eslint.config.mjs` +
-  `eslint.architecture.mjs` (importable fragment for existing configs), `knip.json`,
-  `.jscpd.json`, `tsconfig` strictness, `vitest.config.ts`
-- `assets/scripts/analyze.mjs` — ratcheting static-analysis orchestrator (copied to `<project>/scripts/`)
-- `assets/template-feature/` — clonable `_template` feature slice
-- `assets/CLAUDE.md.template` — architecture rules for the target project's CLAUDE.md
-- `scripts/setup.sh` — one-shot project setup
-- `scripts/new-feature.sh` — scaffold a feature from the template
-- `scripts/check-architecture.sh` — standalone check runner (same as `pnpm check`)
+- `references/architecture.md` — directory spec, layer contracts, migration playbook
+- `references/conventions.md` — naming + code recipes
+- `references/enforcement.md` — rule/metric → error → fix; ratchet semantics
+- `assets/configs/` — drop-in configs (`eslint.architecture.mjs` is spreadable into existing flat configs)
+- `assets/scripts/analyze.mjs` — ratchet orchestrator (copied to `<project>/scripts/`)
+- `assets/template-feature/` — clonable `_template` slice
+- `scripts/` — `setup.sh`, `new-feature.sh`, `check-architecture.sh` (CI variant of `npm run check`)

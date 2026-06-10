@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check-architecture.sh — runs the full architecture check pipeline.
-# Same as `pnpm check`, usable standalone (e.g. in CI or a Claude Code hook).
+# Same as `npm run check`, usable standalone (e.g. in CI or a Claude Code hook).
 # Usage: bash scripts/check-architecture.sh [project-root]
 set -uo pipefail
 

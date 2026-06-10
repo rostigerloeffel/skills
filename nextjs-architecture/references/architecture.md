@@ -12,8 +12,8 @@ new top-level element type is justified.
    `features/invoice/` (+ `shared/` types it uses). Small, complete contexts
    reduce hallucination and speed up agentic loops.
 3. **Cheap verification.** Strict TS + dependency rules + tests mean an agent's
-   mistakes turn red immediately (`pnpm check`), enabling self-correction.
-4. **Monotone quality.** The analyze ratchet (`pnpm analyze`) freezes the worst
+   mistakes turn red immediately (`npm run check`), enabling self-correction.
+4. **Monotone quality.** The analyze ratchet (`npm run analyze`) freezes the worst
    acceptable state in `.analyze-baseline.json`; every commit may only hold or
    improve it. Agents cannot quietly erode the codebase.
 
@@ -100,7 +100,7 @@ proxy.ts                      # Next.js 16 request interception (middleware.ts p
 ## Migration playbook (existing codebase)
 
 1. Run `scripts/setup.sh` — configs land, but expect many violations.
-2. Run `pnpm analyze` once and **commit `.analyze-baseline.json`**. This freezes
+2. Run `npm run analyze` once and **commit `.analyze-baseline.json`**. This freezes
    the status quo: every existing violation is tolerated (WARN), every NEW one
    fails (FAIL), every fix ratchets the baseline tighter. No big-bang cleanup
    needed, no rule silencing either.
@@ -108,7 +108,7 @@ proxy.ts                      # Next.js 16 request interception (middleware.ts p
    the violation map (add legacy dirs to the command while they still exist).
 4. Pick the smallest coherent domain. Create its slice via `scripts/new-feature.sh`.
 5. Move code in this order: schema → queries → actions → components → page rewiring.
-6. `pnpm check` green + `pnpm analyze` green (baseline improved) → commit → next slice.
+6. `npm run check` green + `npm run analyze` green (baseline improved) → commit → next slice.
 
 ## When is a new top-level element type justified?
 

@@ -44,16 +44,18 @@ const architectureConfig = [
     settings: {
       'boundaries/include': SRC_INCLUDE,
       'boundaries/elements': [
-        // Patterns end in '/**', not '/**/*' — the latter fails to match the
-        // layer's top-level files (app/layout.tsx, features/x/index.ts) in micromatch.
-        { type: 'app', pattern: 'app/**' },
+        // mode 'folder' (default): the pattern matches the element's FOLDER;
+        // every file inside belongs to it. Do not use file globs ('app/**')
+        // here — they break the element root and the entry-point rule.
+        { type: 'app', pattern: 'app', mode: 'folder' },
         { type: 'proxy', pattern: ['proxy.ts', 'middleware.ts'], mode: 'full' },
         {
           type: 'feature',
-          pattern: 'features/*/**',
+          pattern: 'features/*',
+          mode: 'folder',
           capture: ['featureName'],
         },
-        { type: 'shared', pattern: 'shared/**' },
+        { type: 'shared', pattern: 'shared', mode: 'folder' },
       ],
     },
     rules: {
@@ -128,7 +130,7 @@ const architectureConfig = [
   },
 
   // --- Quality budgets ----------------------------------------------------
-  // Measured by `pnpm analyze` (ESLint errors/warnings feed the ratchet).
+  // Measured by `npm run analyze` (ESLint errors/warnings feed the ratchet).
   {
     files: ['**/*.{ts,tsx,js,jsx,mjs}'],
     plugins: { sonarjs, unicorn },

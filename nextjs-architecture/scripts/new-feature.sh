@@ -41,4 +41,4 @@ done
 echo "Created features/$NAME:"
 find "$TARGET" -type f | sed "s|$PROJECT/||" | sort
 echo ""
-echo "Next: fill in schema.ts first, then README.md, then run 'pnpm check'."
+echo "Next: fill in schema.ts first, then README.md, then run 'npm run check'."

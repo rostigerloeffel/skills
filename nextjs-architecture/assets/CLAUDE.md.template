@@ -1,8 +1,8 @@
 # Architektur (nextjs-architecture)
 
 Feature-getriebene Vertical-Slice-Architektur. Regeln werden durch Tooling hart
-durchgesetzt (`pnpm check`) — Verstöße sind Build-Fehler, keine Stilfragen.
-Qualitätsmetriken dürfen nie schlechter werden (`pnpm analyze`, Ratchet-Baseline).
+durchgesetzt (`npm run check`) — Verstöße sind Build-Fehler, keine Stilfragen.
+Qualitätsmetriken dürfen nie schlechter werden (`npm run analyze`, Ratchet-Baseline).
 
 ## Regeln
 
@@ -26,13 +26,13 @@ Qualitätsmetriken dürfen nie schlechter werden (`pnpm analyze`, Ratchet-Baseli
 ## Nach JEDER Änderung
 
 ```bash
-pnpm check     # tsc + eslint + depcruise + knip + vitest — muss grün sein
+npm run check   # tsc + eslint + depcruise + knip + vitest — muss grün sein
 ```
 
 ## Vor JEDEM Commit
 
 ```bash
-pnpm analyze   # 7 Analyzer parallel: eslint, tsc, type-coverage, knip,
+npm run analyze # 7 Analyzer parallel: eslint, tsc, type-coverage, knip,
                # depcruise, jscpd (Duplikate), npm/pnpm audit
 ```
 
