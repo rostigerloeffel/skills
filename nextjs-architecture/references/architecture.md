@@ -13,46 +13,52 @@ new top-level element type is justified.
    reduce hallucination and speed up agentic loops.
 3. **Cheap verification.** Strict TS + dependency rules + tests mean an agent's
    mistakes turn red immediately (`pnpm check`), enabling self-correction.
+4. **Monotone quality.** The analyze ratchet (`pnpm analyze`) freezes the worst
+   acceptable state in `.analyze-baseline.json`; every commit may only hold or
+   improve it. Agents cannot quietly erode the codebase.
 
-## Directory layout
+## Directory layout (root-level, no src/)
 
 ```
-src/
-├── app/                          # Next.js App Router — ROUTING ONLY
-│   ├── (marketing)/              # route groups as needed
-│   ├── dashboard/
-│   │   ├── layout.tsx
-│   │   └── invoices/
-│   │       ├── page.tsx          # ≤ ~20 lines: parse params, render feature component
-│   │       └── [id]/page.tsx
-│   ├── api/                      # only for EXTERNAL consumers (webhooks, mobile).
-│   │   └── webhooks/stripe/route.ts   # Internal mutations use Server Actions instead.
+app/                          # Next.js App Router — ROUTING ONLY
+├── (marketing)/              # route groups as needed
+├── dashboard/
 │   ├── layout.tsx
-│   └── globals.css
-│
-├── features/
-│   ├── _template/                # clonable scaffold — never imported, never shipped
-│   └── invoice/                  # example slice
-│       ├── index.ts              # PUBLIC API — the only legal import target for outsiders
-│       ├── README.md             # purpose, invariants, entry points (10–20 lines)
-│       ├── components/
-│       │   ├── invoice-list.tsx
-│       │   └── invoice-form.tsx
-│       ├── server/
-│       │   ├── actions.ts        # 'use server' mutations; validate input, revalidate
-│       │   └── queries.ts        # data access; wrap with cache()/unstable_cache
-│       ├── hooks/
-│       │   └── use-invoice-totals.ts
-│       ├── schema.ts             # Zod — single source of truth
-│       ├── types.ts              # z.infer-derived types + view models
-│       └── invoice.test.ts       # colocated tests
-│
-├── shared/
-│   ├── ui/                       # design system: Button, Dialog, Table … NO domain knowledge
-│   ├── lib/                      # db client, auth helpers, generic utils, logger
-│   └── config/                   # env parsing (Zod!), constants, feature flags
-│
-└── middleware.ts
+│   └── invoices/
+│       ├── page.tsx          # ≤ ~20 lines: parse params, render feature component
+│       └── [id]/page.tsx
+├── api/                      # only for EXTERNAL consumers (webhooks, mobile).
+│   └── webhooks/stripe/route.ts   # Internal mutations use Server Actions instead.
+├── layout.tsx
+└── globals.css
+
+features/
+├── _template/                # clonable scaffold — never imported, never shipped
+└── invoice/                  # example slice
+    ├── index.ts              # PUBLIC API — the only legal import target for outsiders
+    ├── README.md             # purpose, invariants, entry points (10–20 lines)
+    ├── components/
+    │   ├── invoice-list.tsx
+    │   └── invoice-form.tsx
+    ├── server/
+    │   ├── actions.ts        # 'use server' mutations; validate input, revalidate
+    │   └── queries.ts        # data access; import 'server-only', wrap with cache()
+    ├── hooks/
+    │   └── use-invoice-totals.ts
+    ├── schema.ts             # Zod — single source of truth
+    ├── types.ts              # z.infer-derived types + view models
+    └── invoice.test.ts       # colocated tests
+
+shared/
+├── ui/                       # design system: Button, Dialog, Table … NO domain knowledge
+├── lib/                      # db client, auth helpers, generic utils, logger
+└── config/                   # env parsing (Zod!), constants, feature flags
+
+scripts/
+└── analyze.mjs               # ratcheting static-analysis orchestrator (from this skill)
+
+proxy.ts                      # Next.js 16 request interception (middleware.ts pre-16)
+.analyze-baseline.json        # ratchet state — committed, never hand-edited
 ```
 
 ## Layer contracts
@@ -86,19 +92,27 @@ src/
 - `shared` never imports from `features` or `app`. If you feel the urge, the
   code you're writing is feature code.
 
+### `proxy.ts`
+- Request interception only: auth gates, locale redirects, rewrites. It may
+  import from `shared/` (e.g. `shared/config`), never from `features/` or `app/`.
+- Next.js 16 renamed `middleware.ts` to `proxy.ts`; the configs accept both.
+
 ## Migration playbook (existing codebase)
 
 1. Run `scripts/setup.sh` — configs land, but expect many violations.
-2. `npx depcruise src --config .dependency-cruiser.cjs` to get the violation map.
-3. Pick the smallest coherent domain. Create its slice via `scripts/new-feature.sh`.
-4. Move code in this order: schema → queries → actions → components → page rewiring.
-5. `pnpm check` green → commit → next slice.
-6. Temporary escape hatch: dependency-cruiser supports a `--no-progress`-style
-   gradual adoption by scoping `includeOnly` to migrated folders; widen it as
-   you go. Do NOT silence rules globally.
+2. Run `pnpm analyze` once and **commit `.analyze-baseline.json`**. This freezes
+   the status quo: every existing violation is tolerated (WARN), every NEW one
+   fails (FAIL), every fix ratchets the baseline tighter. No big-bang cleanup
+   needed, no rule silencing either.
+3. `npx depcruise app features shared --config .dependency-cruiser.cjs` to get
+   the violation map (add legacy dirs to the command while they still exist).
+4. Pick the smallest coherent domain. Create its slice via `scripts/new-feature.sh`.
+5. Move code in this order: schema → queries → actions → components → page rewiring.
+6. `pnpm check` green + `pnpm analyze` green (baseline improved) → commit → next slice.
 
 ## When is a new top-level element type justified?
 
-Almost never. Valid examples: `src/jobs/` (queue workers), `src/cli/`. If added:
-register it in `.dependency-cruiser.cjs` AND `eslint.config.mjs` (boundaries
-elements) with explicit allowed targets, and document it in the project CLAUDE.md.
+Almost never. Valid examples: `jobs/` (queue workers), `cli/`. If added:
+register it in `.dependency-cruiser.cjs` AND `eslint.architecture.mjs`
+(boundaries elements) with explicit allowed targets, and document it in the
+project CLAUDE.md.

@@ -2,10 +2,12 @@
 
 Feature-getriebene Vertical-Slice-Architektur. Regeln werden durch Tooling hart
 durchgesetzt (`pnpm check`) — Verstöße sind Build-Fehler, keine Stilfragen.
+Qualitätsmetriken dürfen nie schlechter werden (`pnpm analyze`, Ratchet-Baseline).
 
 ## Regeln
 
-- Business-Logik lebt in `src/features/<name>/`, NIE in `src/app/`.
+- Root-Level-Layout ohne `src/`: `app/`, `features/`, `shared/`, `proxy.ts`.
+- Business-Logik lebt in `features/<name>/`, NIE in `app/`.
   Pages sind ≤ ~20 Zeilen: Params parsen, Feature-Komponente rendern.
 - Neues Feature: `bash scripts/new-feature.sh . <name>` (klont `features/_template`).
 - Imports aus fremden Features NUR über deren `index.ts` (`@/features/<name>`).
@@ -15,16 +17,32 @@ durchgesetzt (`pnpm check`) — Verstöße sind Build-Fehler, keine Stilfragen.
 - Mutationen: Server Actions in `server/actions.ts` — Input als `unknown`
   annehmen, mit Schema parsen, danach `revalidatePath`/`revalidateTag`.
 - Reads: `server/queries.ts` mit `import 'server-only'` am Dateianfang.
-- Dateinamen: kebab-case, feste Suffixe (`actions.ts`, `queries.ts`,
-  `schema.ts`, `types.ts`, `*.test.ts`). Dateien < ~200 Zeilen.
+- Dateinamen: kebab-case (erzwungen via `unicorn/filename-case`), feste Suffixe
+  (`actions.ts`, `queries.ts`, `schema.ts`, `types.ts`, `*.test.ts`).
+- Qualitätsbudgets (ESLint): complexity ≤ 10, cognitive ≤ 15, max-depth 3,
+  max-params 4, Funktion ≤ 200 Zeilen, Datei ≤ 400 Zeilen.
 - Tests colocated im Feature.
 
 ## Nach JEDER Änderung
 
 ```bash
-pnpm check   # tsc + eslint + depcruise + knip + vitest — muss grün sein
+pnpm check     # tsc + eslint + depcruise + knip + vitest — muss grün sein
 ```
 
+## Vor JEDEM Commit
+
+```bash
+pnpm analyze   # 7 Analyzer parallel: eslint, tsc, type-coverage, knip,
+               # depcruise, jscpd (Duplikate), npm/pnpm audit
+```
+
+`.analyze-baseline.json` hält die besten je gemessenen Werte; `analyze` schlägt
+fehl, sobald eine Metrik schlechter wird als die Baseline. Verbesserungen
+ziehen die Baseline automatisch nach — die Datei ist committed und wird
+NIEMALS von Hand editiert oder gelockert. Die Zielwerte in
+`scripts/analyze.mjs` sind Richtwerte; die Baseline ist das harte Gate.
+
 Verstöße werden durch Code-Änderungen behoben, NIEMALS durch Aufweichen der
-Configs (`.dependency-cruiser.cjs`, `eslint.config.mjs`, `knip.json`).
-Ausnahmen erfordern explizite menschliche Freigabe.
+Configs (`.dependency-cruiser.cjs`, `eslint.architecture.mjs`, `knip.json`,
+`.jscpd.json`) oder der Baseline. Ausnahmen erfordern explizite menschliche
+Freigabe.

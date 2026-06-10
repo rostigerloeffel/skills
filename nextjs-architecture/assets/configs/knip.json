@@ -1,13 +1,29 @@
 {
   "$schema": "https://unpkg.com/knip@latest/schema.json",
   "entry": [
-    "src/middleware.ts",
-    "src/features/*/index.ts",
-    "src/**/*.test.{ts,tsx}"
+    "proxy.ts",
+    "middleware.ts",
+    "features/*/index.ts",
+    "**/*.test.{ts,tsx}",
+    "scripts/**/*.{mjs,ts}"
   ],
-  "project": ["src/**/*.{ts,tsx}"],
+  "project": [
+    "app/**/*.{ts,tsx}",
+    "features/**/*.{ts,tsx}",
+    "shared/**/*.{ts,tsx}",
+    "scripts/**/*.{ts,mjs}"
+  ],
   "next": true,
-  "ignore": ["src/features/_template/**"],
+  "ignore": ["features/_template/**"],
+  "ignoreDependencies": [
+    "jscpd",
+    "type-coverage",
+    "eslint-plugin-boundaries",
+    "eslint-plugin-security",
+    "eslint-plugin-sonarjs",
+    "eslint-plugin-unicorn",
+    "eslint-plugin-no-unsanitized"
+  ],
   "ignoreExportsUsedInFile": true,
   "rules": {
     "files": "error",

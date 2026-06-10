@@ -1,0 +1,22 @@
+{
+  "threshold": 1,
+  "reporters": ["json"],
+  "output": "./reports/jscpd",
+  "ignore": [
+    "**/node_modules/**",
+    "**/.next/**",
+    "**/coverage/**",
+    "**/playwright-report/**",
+    "**/test-results/**",
+    "**/reports/**",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/public/**",
+    "features/_template/**"
+  ],
+  "format": ["typescript", "tsx", "javascript", "jsx"],
+  "minLines": 10,
+  "minTokens": 70,
+  "absolute": true,
+  "gitignore": true
+}

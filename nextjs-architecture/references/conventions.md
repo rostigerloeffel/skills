@@ -28,7 +28,7 @@ export const lineItemSchema = z.object({
 });
 
 export const invoiceSchema = z.object({
-  customerId: z.string().uuid(),
+  customerId: z.uuid(),
   items: z.array(lineItemSchema).min(1),
   dueDate: z.coerce.date(),
 });
@@ -55,6 +55,7 @@ ad-hoc `if` checks where a schema exists.
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { createInvoiceSchema } from '../schema';
 import { requireUser } from '@/shared/lib/auth';
 import { db } from '@/shared/lib/db';
@@ -63,7 +64,7 @@ export async function createInvoice(input: unknown) {
   const user = await requireUser();                  // 1. auth at the boundary
   const parsed = createInvoiceSchema.safeParse(input); // 2. validate at the boundary
   if (!parsed.success) {
-    return { ok: false as const, errors: parsed.error.flatten().fieldErrors };
+    return { ok: false as const, errors: z.flattenError(parsed.error).fieldErrors };
   }
   const invoice = await db.invoice.create({ /* … */ }); // 3. mutate
   revalidatePath('/dashboard/invoices');                 // 4. revalidate

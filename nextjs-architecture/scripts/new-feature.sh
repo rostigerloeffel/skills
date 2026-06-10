@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# new-feature.sh — scaffolds a feature slice from src/features/_template.
+# new-feature.sh — scaffolds a feature slice from features/_template.
 # Usage: bash scripts/new-feature.sh <project-root> <feature-name-kebab-case>
 set -euo pipefail
 
@@ -12,8 +12,8 @@ if ! echo "$NAME" | grep -Eq '^[a-z][a-z0-9]*(-[a-z0-9]+)*$'; then
   exit 1
 fi
 
-TEMPLATE="$PROJECT/src/features/_template"
-TARGET="$PROJECT/src/features/$NAME"
+TEMPLATE="$PROJECT/features/_template"
+TARGET="$PROJECT/features/$NAME"
 
 [ -d "$TEMPLATE" ] || { echo "ERROR: $TEMPLATE missing — run setup.sh first"; exit 1; }
 [ -d "$TARGET" ] && { echo "ERROR: feature '$NAME' already exists"; exit 1; }
@@ -38,7 +38,7 @@ for f in "$TARGET/__FEATURE_NAME__.test.ts" "$TARGET/components/__FEATURE_NAME__
   [ -f "$f" ] && mv "$f" "$(echo "$f" | sed "s/__FEATURE_NAME__/$NAME/g")"
 done
 
-echo "Created src/features/$NAME:"
+echo "Created features/$NAME:"
 find "$TARGET" -type f | sed "s|$PROJECT/||" | sort
 echo ""
 echo "Next: fill in schema.ts first, then README.md, then run 'pnpm check'."

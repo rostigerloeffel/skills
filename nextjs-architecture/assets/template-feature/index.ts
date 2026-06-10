@@ -5,4 +5,4 @@
 export { __FEATURE_PASCAL__List } from './components/__FEATURE_NAME__-list';
 export { create__FEATURE_PASCAL__ } from './server/actions';
 export { get__FEATURE_PASCAL__ById, list__FEATURE_PASCAL__s } from './server/queries';
-export type { __FEATURE_PASCAL__ } from './types';
+export type { __FEATURE_PASCAL__, Create__FEATURE_PASCAL__Input } from './types';

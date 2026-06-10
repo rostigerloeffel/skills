@@ -12,42 +12,41 @@ module.exports = {
       name: 'app-only-routing',
       severity: 'error',
       comment: 'app/ is a thin routing layer: it may only import features/, shared/ and app/ siblings.',
-      from: { path: '^src/app' },
+      from: { path: '^app/' },
       to: {
-        path: '^src',
-        pathNot: ['^src/(app|features|shared)', '^src/middleware\\.ts$'],
+        pathNot: ['^(app|features|shared)/', '^(proxy|middleware)\\.ts$'],
       },
     },
     {
       name: 'features-no-app',
       severity: 'error',
       comment: 'Features must not know about routing. Pass hrefs as props or use shared/config/routes.',
-      from: { path: '^src/features' },
-      to: { path: '^src/app' },
+      from: { path: '^features/' },
+      to: { path: '^app/' },
     },
     {
       name: 'feature-cross-talk-via-index',
       severity: 'error',
       comment: 'Foreign features may only be imported via their public API (index.ts).',
-      from: { path: '^src/features/([^/]+)/' },
+      from: { path: '^features/([^/]+)/' },
       to: {
-        path: '^src/features/([^/]+)/.+',
-        pathNot: '^src/features/$1/.+|^src/features/[^/]+/index\\.ts$',
+        path: '^features/([^/]+)/.+',
+        pathNot: '^features/$1/.+|^features/[^/]+/index\\.ts$',
       },
     },
     {
       name: 'shared-stays-shared',
       severity: 'error',
       comment: 'shared/ must have zero domain knowledge. If it imports a feature, it IS feature code.',
-      from: { path: '^src/shared' },
-      to: { path: '^src/(features|app)' },
+      from: { path: '^shared/' },
+      to: { path: '^(features|app)/' },
     },
     {
       name: 'no-template-import',
       severity: 'error',
       comment: '_template is a scaffold, never a dependency. Use scripts/new-feature.sh.',
-      from: { pathNot: '^src/features/_template' },
-      to: { path: '^src/features/_template' },
+      from: { pathNot: '^features/_template' },
+      to: { path: '^features/_template' },
     },
     {
       name: 'no-orphans',
@@ -58,10 +57,14 @@ module.exports = {
         pathNot: [
           '(^|/)\\.[^/]+\\.(js|cjs|mjs|ts|json)$', // dotfiles
           '\\.d\\.ts$',
-          '(^|/)(vitest|next|tailwind|postcss)\\.config\\.',
-          '^src/features/_template',
-          '^src/app', // Next.js routes/layouts are framework entry points
-          '^src/middleware\\.ts$',
+          '(^|/)(vitest|next|tailwind|postcss|playwright|eslint)\\.config\\.',
+          '(^|/)eslint\\.architecture\\.mjs$',
+          '^features/_template',
+          '^app/', // Next.js routes/layouts are framework entry points
+          '^(proxy|middleware)\\.ts$',
+          '^scripts/',
+          '^e2e/',
+          '^public/',
         ],
       },
       to: {},
@@ -70,7 +73,7 @@ module.exports = {
       name: 'not-to-dev-dep',
       severity: 'error',
       comment: 'Production code must not depend on devDependencies.',
-      from: { path: '^src', pathNot: '\\.(test|spec)\\.(ts|tsx)$' },
+      from: { path: '^(app|features|shared)/', pathNot: '\\.(test|spec)\\.(ts|tsx)$' },
       to: {
         dependencyTypes: ['npm-dev'],
         dependencyTypesNot: ['type-only'],
@@ -80,7 +83,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: ['node_modules', '\\.next'] },
-    exclude: { path: ['\\.next', 'node_modules'] },
+    exclude: { path: ['\\.next', 'node_modules', '^reports/'] },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },
     enhancedResolveOptions: {

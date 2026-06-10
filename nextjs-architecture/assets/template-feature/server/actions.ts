@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { create__FEATURE_PASCAL__Schema } from '../schema';
 
 export async function create__FEATURE_PASCAL__(input: unknown) {
@@ -10,7 +11,7 @@ export async function create__FEATURE_PASCAL__(input: unknown) {
   // 2. Validierung an der Boundary — Input ist IMMER unknown.
   const parsed = create__FEATURE_PASCAL__Schema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false as const, errors: parsed.error.flatten().fieldErrors };
+    return { ok: false as const, errors: z.flattenError(parsed.error).fieldErrors };
   }
 
   // 3. Mutation (DB-Aufruf hier).

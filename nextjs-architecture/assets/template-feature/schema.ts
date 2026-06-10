@@ -4,7 +4,7 @@ import { z } from 'zod';
 // Types werden in types.ts via z.infer abgeleitet — nie duplizieren.
 
 export const __FEATURE_CAMEL__Schema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   name: z.string().min(1),
   createdAt: z.coerce.date(),
 });
