@@ -55,5 +55,6 @@ $RECYCLE.BIN/
 
 # Windows shortcuts
 *.lnk
-# Skill-Creator eval artifacts (transient)
-nextjs-architecture-workspace/
+
+.agents
+.claude
